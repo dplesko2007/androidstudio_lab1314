@@ -52,13 +52,17 @@ fun GameScreen(
             fontSize = 32.sp
         )
         GameStatus(
-            wordCount = gameUiState.currentWardCount,
+            wordCount = gameUiState.currentWordCount,
             score = gameUiState.score
         )
         GameLayout(
             currentScrambledWord = gameUiState.currentScrambleWord,
-            onUserGuessChanged = {},
-            onKeyboardDone = {}
+            userGuess = gameViewModel.userGuess,
+            onUserGuessChanged = { gameViewModel.updateUserGuess(it) },
+            onKeyboardDone = { gameViewModel.checkUserGuess() },
+            isGuessedWrong = gameUiState.isGuessedWordWrong,
+            onSubmitClicked = { gameViewModel.checkUserGuess() },
+            onSkipClicked = { gameViewModel.skipWord() }
         )
     }
 }
@@ -81,8 +85,7 @@ fun GameStatus(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text ="Слово $wordCount из ${com.plesko.unscramblegame.data.MAX_NO_OF_WORDS}",
-                style = MaterialTheme.typography.titleMedium
+                text ="Слово $wordCount из ${com.plesko.unscramblegame.data.MAX_NO_OF_WORDS}", style = MaterialTheme.typography.titleMedium
             )
             Text(
                 text = "Счёт: $score",
@@ -97,9 +100,13 @@ fun GameLayout(
     currentScrambledWord: String,
     onUserGuessChanged: (String) -> Unit,
     onKeyboardDone: () -> Unit,
+    userGuess: String,
+    isGuessedWrong: Boolean,
+    onSubmitClicked: () -> Unit,
+    onSkipClicked: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var userGuess by remember { mutableStateOf("") }
+
     Column(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -131,12 +138,12 @@ fun GameLayout(
         OutlinedTextField(
             value = userGuess,
             onValueChange = {
-                userGuess = it
                 onUserGuessChanged(it)
             },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Введите слово") },
+            isError = isGuessedWrong,
             keyboardOptions = KeyboardOptions.Default.copy(
                 imeAction = ImeAction.Done
             ),
@@ -144,8 +151,15 @@ fun GameLayout(
                 onDone = { onKeyboardDone() }
             )
         )
+        if (isGuessedWrong) {
+            Text(
+                text = "Неправильно! Попробуйте еще раз!",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
         Button(
-            onClick = {  },
+            onClick = onSubmitClicked,
             modifier = Modifier.fillMaxSize()
         ) {
             Text(
@@ -154,7 +168,7 @@ fun GameLayout(
             )
         }
         OutlinedButton(
-            onClick = {  },
+            onClick = onSkipClicked,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
